@@ -1,7 +1,7 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/base-python:3.14-alpine3.24
 FROM ${BUILD_FROM}
 
-ARG BUILD_VERSION=1.0.1
+ARG BUILD_VERSION=1.0.2
 ARG BUILD_ARCH
 
 COPY requirements.txt /tmp/requirements.txt
@@ -39,6 +39,7 @@ RUN chmod a+x /run.sh \
 
 ENV PYTHONPATH=/opt \
     PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
     DISPLAY=:99
 
 # Fail the build if the Python runtime cannot import its stdlib or the app,

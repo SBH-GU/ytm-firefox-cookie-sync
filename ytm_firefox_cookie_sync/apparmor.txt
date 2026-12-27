@@ -26,41 +26,80 @@ profile ytm_firefox_cookie_sync flags=(attach_disconnected,mediate_deleted) {
 
   signal (send,receive) peer=@{profile_name},
 
-  /bin/** ix,
-  /usr/bin/** ix,
-  /usr/lib/** mr,
-  /usr/libexec/** ix,
-  /lib/** mr,
-  /etc/** r,
+  # Directory rules: in AppArmor "/dir/**" matches only what is inside /dir,
+  # not /dir itself. Without "/dir/ r" an opendir("/dir") is denied, so
+  # Python's path finder sees the directory as empty. That is why 1.0.1
+  # failed with "No module named ytm_firefox_cookie_sync" (PYTHONPATH=/opt).
+  /opt/ r,
   /opt/** r,
+  /opt/ytm_firefox_cookie_sync/ r,
   /opt/ytm_firefox_cookie_sync/** r,
-  /run.sh rix,
-  /data/** rw,
-  /tmp/** rw,
-  /dev/shm/** rw,
-  /dev/null rw,
-  /dev/urandom r,
-  /dev/random r,
-  /proc/** r,
-  /sys/** r,
 
-  /usr/bin/firefox-esr ix,
-  /usr/lib/firefox/** mr,
-  /usr/lib/firefox-esr/** mr,
-  /usr/bin/Xvfb ix,
-  /usr/bin/x11vnc ix,
-  /usr/bin/websockify ix,
+  /etc/ r,
+  /etc/** r,
+  /lib/ r,
+  /lib/** mr,
+  /usr/lib/ r,
+  /usr/lib/** mr,
+  /usr/share/ r,
+  /usr/share/** r,
   /usr/share/novnc/** r,
-  /usr/bin/python3 ix,
+  /proc/ r,
+  /proc/** r,
+  /sys/ r,
+  /sys/** r,
 
   # ghcr.io/home-assistant/base-python installs CPython under /usr/local.
   # Without these rules the interpreter starts but cannot read its stdlib,
   # and exits with "Fatal Python error: Failed to import encodings module".
-  /usr/local/bin/python* rix,
+  /usr/local/lib/ r,
   /usr/local/lib/libpython* mr,
   /usr/local/lib/python3*/ r,
   /usr/local/lib/python3*/** rm,
-  /usr/bin/dbus-daemon ix,
+  /usr/local/bin/python* rix,
+
+  # Writable locations. "k" allows file locking, which Firefox needs for its
+  # SQLite databases (cookies.sqlite) and which X11/dbus use for lock files.
+  /data/ rw,
+  /data/** rwk,
+  /tmp/ rw,
+  /tmp/** rwk,
+  /dev/shm/ rw,
+  /dev/shm/** rwk,
+  /run/ rw,
+  /run/** rwk,
+  /var/run/ rw,
+  /var/run/** rwk,
+  /var/cache/ rw,
+  /var/cache/** rwk,
+  /root/ rw,
+  /root/** rwk,
+
+  /dev/null rw,
+  /dev/zero rw,
+  /dev/full rw,
+  /dev/urandom r,
+  /dev/random r,
+  /dev/tty rw,
+
+  # Executables stay in this profile (ix). "r" lets the shell and Python read
+  # scripts: /usr/bin/firefox-esr is a shell script that execs
+  # /usr/lib/firefox-esr/firefox-esr, and /usr/bin/websockify is a Python script.
+  /bin/** rix,
+  /usr/bin/** rix,
+  /usr/libexec/** rix,
+  /usr/bin/firefox-esr rix,
+  /usr/bin/Xvfb rix,
+  /usr/bin/x11vnc rix,
+  /usr/bin/websockify rix,
+  /usr/bin/python3 rix,
+  /usr/bin/dbus-daemon rix,
+  /run.sh rix,
+
+  # Firefox starts its content and utility processes, plus helpers such as
+  # glxtest, from /usr/lib/firefox-esr, so those files need execute permission.
+  /usr/lib/firefox/** rixm,
+  /usr/lib/firefox-esr/** rixm,
 
   ptrace (read,trace) peer=@{profile_name},
 }

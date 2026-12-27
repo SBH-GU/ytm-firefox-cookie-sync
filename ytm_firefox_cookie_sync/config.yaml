@@ -1,5 +1,5 @@
 name: "YTM Firefox Cookie Sync"
-version: "1.0.1"
+version: "1.0.2"
 slug: "ytm_firefox_cookie_sync"
 description: "On-demand Firefox in Home Assistant to capture YouTube Music cookies and sync them into Music Assistant"
 url: "https://github.com/SBH-GU/ytm-firefox-cookie-sync"
