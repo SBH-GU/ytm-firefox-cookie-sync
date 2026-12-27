@@ -35,9 +35,9 @@ def main() -> int:
         errors.append("config.yaml slug must be ytm_firefox_cookie_sync")
     if set(config.get("arch") or []) != {"amd64", "aarch64"}:
         errors.append("config.yaml must support amd64 and aarch64")
-    if config.get("image") != "ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}":
+    if config.get("image") != "ghcr.io/sbh-gu/ytm-firefox-sync-{arch}":
         errors.append(
-            "config.yaml image must be ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}"
+            "config.yaml image must be ghcr.io/sbh-gu/ytm-firefox-sync-{arch}"
         )
     if not config.get("ingress"):
         errors.append("ingress must be enabled")

@@ -81,8 +81,8 @@ jobs:
             BUILD_VERSION=${{ needs.prepare.outputs.version }}
             BUILD_ARCH=${{ matrix.arch }}
           tags: |
-            ghcr.io/sbh-gu/ytm-firefox-cookie-sync-${{ matrix.arch }}:${{ needs.prepare.outputs.version }}
-            ghcr.io/sbh-gu/ytm-firefox-cookie-sync-${{ matrix.arch }}:latest
+            ghcr.io/sbh-gu/ytm-firefox-sync-${{ matrix.arch }}:${{ needs.prepare.outputs.version }}
+            ghcr.io/sbh-gu/ytm-firefox-sync-${{ matrix.arch }}:latest
           labels: |
             org.opencontainers.image.source=https://github.com/SBH-GU/ytm-firefox-cookie-sync
             org.opencontainers.image.title=YTM Firefox Cookie Sync

@@ -14,7 +14,7 @@ def test_repository_and_config_metadata() -> None:
     )
     assert repo["url"] == "https://github.com/SBH-GU/ytm-firefox-cookie-sync"
     assert repo["maintainer"] == "@SBH-GU"
-    assert config["image"] == "ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}"
+    assert config["image"] == "ghcr.io/sbh-gu/ytm-firefox-sync-{arch}"
     assert config["ingress"] is True
     assert set(config["arch"]) == {"amd64", "aarch64"}
     assert config["panel_title"] == "YTM Firefox Sync"
