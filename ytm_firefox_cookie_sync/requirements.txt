@@ -1,2 +1,2 @@
 aiohttp>=3.9
-setuptools>=78.1.1
+setuptools>=84.2.1
