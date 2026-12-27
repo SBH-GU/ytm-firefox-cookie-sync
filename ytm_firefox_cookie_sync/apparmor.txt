@@ -52,6 +52,14 @@ profile ytm_firefox_cookie_sync flags=(attach_disconnected,mediate_deleted) {
   /usr/bin/websockify ix,
   /usr/share/novnc/** r,
   /usr/bin/python3 ix,
+
+  # ghcr.io/home-assistant/base-python installs CPython under /usr/local.
+  # Without these rules the interpreter starts but cannot read its stdlib,
+  # and exits with "Fatal Python error: Failed to import encodings module".
+  /usr/local/bin/python* rix,
+  /usr/local/lib/libpython* mr,
+  /usr/local/lib/python3*/ r,
+  /usr/local/lib/python3*/** rm,
   /usr/bin/dbus-daemon ix,
 
   ptrace (read,trace) peer=@{profile_name},

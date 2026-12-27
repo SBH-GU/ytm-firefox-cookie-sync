@@ -1,7 +1,7 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/base-python:3.14-alpine3.24
 FROM ${BUILD_FROM}
 
-ARG BUILD_VERSION=1.0.0
+ARG BUILD_VERSION=1.0.1
 ARG BUILD_ARCH
 
 COPY requirements.txt /tmp/requirements.txt
@@ -40,6 +40,12 @@ RUN chmod a+x /run.sh \
 ENV PYTHONPATH=/opt \
     PYTHONUNBUFFERED=1 \
     DISPLAY=:99
+
+# Fail the build if the Python runtime cannot import its stdlib or the app,
+# and make sure the noVNC websocket proxy is present and runnable.
+RUN python3 -c "import encodings, aiohttp, ytm_firefox_cookie_sync; print('smoke-ok')" \
+    && command -v websockify \
+    && websockify --help >/dev/null
 
 LABEL \
     io.hass.version="${BUILD_VERSION}" \

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fix startup crash ("Fatal Python error: Failed to import encodings module"): the AppArmor profile did not allow the base-python interpreter in /usr/local to read its standard library under /usr/local/lib. The profile now permits /usr/local/bin/python* and /usr/local/lib/python3*.
+- Add a build-time smoke test that imports encodings, aiohttp, and the app, and checks that websockify runs, so a broken runtime fails the image build.
+
 ## 1.0.0
 
 - Initial release of the YTM Firefox Cookie Sync add-on.
