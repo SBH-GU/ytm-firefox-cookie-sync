@@ -59,7 +59,7 @@ Those existing fields are copied from the reconfigure form and are never cleared
 
 ## Updates
 
-HAOS Auto-update pulls a new image when `config.yaml` `version` changes. Weekly GitHub Actions rebuilds bump the patch version and publish `ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}:<version>`. After the first `main` build, make both GHCR packages public.
+HAOS Auto-update pulls a new image when `config.yaml` `version` changes. Weekly GitHub Actions rebuilds bump the patch version and publish `ghcr.io/sbh-gu/ytm-firefox-sync-{arch}:<version>`. After the first `main` build, make both GHCR packages public.
 
 ## Security and privacy
 

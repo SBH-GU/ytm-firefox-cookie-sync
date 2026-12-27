@@ -2,7 +2,7 @@
 
 YTM Firefox Cookie Sync is licensed under the MIT License. See [LICENSE](LICENSE).
 
-Published GHCR images (`ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}`) redistribute third-party software from the Home Assistant base image, Alpine Linux packages, and the Python runtime. Those components keep their own licenses. This file records attribution and source pointers for the major components bundled in the add-on container.
+Published GHCR images (`ghcr.io/sbh-gu/ytm-firefox-sync-{arch}`) redistribute third-party software from the Home Assistant base image, Alpine Linux packages, and the Python runtime. Those components keep their own licenses. This file records attribution and source pointers for the major components bundled in the add-on container.
 
 The add-on image is built from [`ytm_firefox_cookie_sync/Dockerfile`](ytm_firefox_cookie_sync/Dockerfile) on `ghcr.io/home-assistant/base-python:3.14-alpine3.24`. Package versions follow Alpine Linux 3.24 at image build time.
 

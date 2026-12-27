@@ -19,7 +19,7 @@ This is an unofficial community project. It is not affiliated with or endorsed b
 
    `https://github.com/SBH-GU/ytm-firefox-cookie-sync`
 
-5. Install **YTM Firefox Cookie Sync**. HAOS pulls `ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}` for the version in `config.yaml`.
+5. Install **YTM Firefox Cookie Sync**. HAOS pulls `ghcr.io/sbh-gu/ytm-firefox-sync-{arch}` for the version in `config.yaml`.
 6. Open the add-on **Configuration** tab and set:
    - **Music Assistant token**: a long-lived token from Music Assistant **Settings → Profile → Security**
    - **Music Assistant URL**: leave empty to use the official Music Assistant add-on address, or set your own URL

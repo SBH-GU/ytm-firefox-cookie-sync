@@ -73,10 +73,10 @@ The container runs as root because the Supervisor mounts `/data` for the add-on 
 
 ```yaml
 version: "1.0.0"
-image: "ghcr.io/sbh-gu/ytm-firefox-cookie-sync-{arch}"
+image: "ghcr.io/sbh-gu/ytm-firefox-sync-{arch}"
 ```
 
-Home Assistant pulls `ghcr.io/sbh-gu/ytm-firefox-cookie-sync-amd64:<version>` or the `aarch64` equivalent. Auto-update only installs a build when `version` changes.
+Home Assistant pulls `ghcr.io/sbh-gu/ytm-firefox-sync-amd64:<version>` or the `aarch64` equivalent. Auto-update only installs a build when `version` changes.
 
 Weekly GHCR rebuilds therefore bump the patch version (`1.0.0` → `1.0.1`) and publish matching tags. That is what lets the HAOS Auto-update toggle pick up Firefox ESR and Alpine security patches.
 
@@ -122,7 +122,7 @@ HIGH or CRITICAL findings with an available fix fail the workflow. Results are p
 Runs on push to `main`, manual `workflow_dispatch`, and Mondays at 04:00 UTC.
 
 - Builds `linux/amd64` and `linux/arm64`
-- Publishes `ghcr.io/sbh-gu/ytm-firefox-cookie-sync-amd64` and `...-aarch64`
+- Publishes `ghcr.io/sbh-gu/ytm-firefox-sync-amd64` and `...-aarch64`
 - Tags each image with the add-on version and `latest`
 - On the weekly schedule, bumps the patch version first so HAOS Auto-update can see a new release
 
@@ -134,8 +134,8 @@ The first successful `main` build creates private GHCR packages by default. HAOS
 
 1. Merge this repository to `main` and wait for **Publish GHCR** to finish.
 2. Open each package:
-   - `https://github.com/SBH-GU/ytm-firefox-cookie-sync/pkgs/container/ytm-firefox-cookie-sync-amd64`
-   - `https://github.com/SBH-GU/ytm-firefox-cookie-sync/pkgs/container/ytm-firefox-cookie-sync-aarch64`
+   - `https://github.com/SBH-GU/ytm-firefox-cookie-sync/pkgs/container/ytm-firefox-sync-amd64`
+   - `https://github.com/SBH-GU/ytm-firefox-cookie-sync/pkgs/container/ytm-firefox-sync-aarch64`
 3. Package settings → Change visibility → Public.
 
 Until those packages exist and are public, Supervisor installs fail with an image pull error.
