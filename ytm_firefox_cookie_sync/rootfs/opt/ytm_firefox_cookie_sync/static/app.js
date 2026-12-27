@@ -36,7 +36,14 @@ function ingressBase() {
 
 function novncUrl() {
   const base = ingressBase();
-  const wsPath = `${base.replace(/^\//, "")}/websockify`.replace(/\/+/g, "/");
+  // noVNC 1.6 builds the socket URL with new URL(path, location.href) when no
+  // host is set. vnc.html is served from <ingress>/novnc/, so a relative path
+  // resolves inside <ingress>/novnc/. Passing the ingress prefix here made
+  // noVNC request <ingress>/novnc/<ingress>/websockify, which returned 404.
+  // "websockify" resolves to <ingress>/novnc/websockify, which the add-on
+  // proxies to the local websockify server. A leading slash would drop the
+  // ingress prefix, so keep this relative.
+  const wsPath = "websockify";
   const params = new URLSearchParams({
     autoconnect: "1",
     resize: "scale",

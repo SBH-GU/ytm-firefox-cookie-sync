@@ -46,6 +46,9 @@ def create_app(
     app.router.add_post("/api/browser/stop", handle_browser_stop)
     app.router.add_post("/api/sync", handle_sync)
     app.router.add_post("/api/health/check", handle_health_check)
+    # Must be registered before the /novnc/{path:.*} proxy, otherwise the
+    # catch-all forwards the WebSocket upgrade to the noVNC static server.
+    app.router.add_get("/novnc/websockify", handle_novnc_ws)
     app.router.add_get("/novnc/{path:.*}", handle_novnc_http)
     app.router.add_get("/websockify", handle_novnc_ws)
     app.router.add_static("/static/", STATIC_DIR, show_index=False)
@@ -215,7 +218,17 @@ async def handle_novnc_http(request: web.Request) -> web.StreamResponse:
 
 async def handle_novnc_ws(request: web.Request) -> web.WebSocketResponse:
     browser: BrowserManager = request.app["browser"]
-    ws_client = web.WebSocketResponse(protocols=("binary",))
+    # noVNC normally offers no subprotocol, but some clients send "binary".
+    # Only advertise "binary" when the client offered it; replying with a
+    # subprotocol the client did not request makes browsers fail the handshake.
+    offered = [
+        item.strip()
+        for item in request.headers.get("Sec-WebSocket-Protocol", "").split(",")
+        if item.strip()
+    ]
+    ws_client = web.WebSocketResponse(
+        protocols=("binary",) if "binary" in offered else ()
+    )
     await ws_client.prepare(request)
     if not browser.running:
         await ws_client.close(message=b"Firefox is not running")
