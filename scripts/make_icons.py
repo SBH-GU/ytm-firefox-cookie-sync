@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write simple PNG icon and logo files without extra dependencies."""
 
 from __future__ import annotations

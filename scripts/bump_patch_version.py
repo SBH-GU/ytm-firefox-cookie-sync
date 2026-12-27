@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Bump the add-on patch version so HAOS Auto-update can detect weekly rebuilds."""
 
 from __future__ import annotations

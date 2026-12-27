@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate Home Assistant add-on repository metadata."""
 
 from __future__ import annotations
