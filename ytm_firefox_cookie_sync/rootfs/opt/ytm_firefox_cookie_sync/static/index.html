@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>YTM Firefox Sync</title>
+    <link rel="stylesheet" href="static/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>YTM Firefox Sync</h1>
+      <p class="subtitle">Sign in to YouTube Music in Firefox, then sync cookies to Music Assistant.</p>
+    </header>
+
+    <section class="status-grid" id="status-grid">
+      <article class="card">
+        <h2>Music Assistant</h2>
+        <p id="ma-status">Checking…</p>
+      </article>
+      <article class="card">
+        <h2>YouTube Music</h2>
+        <p id="ytm-status">Checking…</p>
+      </article>
+      <article class="card">
+        <h2>Last sync</h2>
+        <p id="sync-status">Never</p>
+      </article>
+      <article class="card">
+        <h2>Firefox</h2>
+        <p id="firefox-status">Stopped</p>
+      </article>
+    </section>
+
+    <section class="actions">
+      <button id="btn-start" type="button">Start Firefox (Sign In)</button>
+      <button id="btn-sync" type="button" class="primary">Sync Cookies &amp; Close Firefox</button>
+      <button id="btn-stop" type="button">Stop Firefox</button>
+      <button id="btn-health" type="button">Check Health Now</button>
+    </section>
+
+    <p id="banner" class="banner hidden" role="status"></p>
+
+    <section id="viewer" class="viewer hidden">
+      <div class="viewer-bar">
+        <span>Firefox — sign in at music.youtube.com, then sync</span>
+      </div>
+      <iframe id="novnc-frame" title="Firefox remote display" allow="clipboard-read; clipboard-write"></iframe>
+    </section>
+
+    <script src="static/app.js"></script>
+  </body>
+</html>

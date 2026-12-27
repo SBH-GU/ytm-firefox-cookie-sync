@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test and security dependencies
+        run: pip install -r requirements-dev.txt -r requirements-security.txt
+      - name: Run unit tests
+        run: python -m pytest -q
+      - name: Validate add-on metadata
+        run: python scripts/validate_addon.py
+      - name: Ruff
+        run: ruff check ytm_firefox_cookie_sync/rootfs/opt scripts tests
+      - name: Bandit
+        run: bandit -r ytm_firefox_cookie_sync/rootfs/opt scripts -ll
+      - name: pip-audit
+        run: |
+          pip-audit -r requirements-dev.txt
+          pip-audit -r ytm_firefox_cookie_sync/requirements.txt
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          trivy --version
+      - name: Trivy filesystem scan
+        run: trivy fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format table --ignorefile .trivyignore .
+      - name: Trivy Dockerfile and config scan
+        run: trivy config --severity HIGH,CRITICAL --exit-code 1 --format table --ignorefile .trivyignore .
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build add-on image
+        run: docker build -t ytm-firefox-cookie-sync:ci ./ytm_firefox_cookie_sync
+      - name: Install Trivy
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+      - name: Trivy image scan
+        run: trivy image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format table --ignorefile .trivyignore ytm-firefox-cookie-sync:ci

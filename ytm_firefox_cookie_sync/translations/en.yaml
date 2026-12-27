@@ -1,0 +1,22 @@
+configuration:
+  music_assistant_url:
+    name: Music Assistant URL
+    description: "Base URL of Music Assistant, for example http://d5369777-music-assistant:8095. Leave empty to auto-detect the official Music Assistant add-on."
+  music_assistant_token:
+    name: Music Assistant token
+    description: "Long-lived Music Assistant access token from Settings → Profile → Security. Required to read provider health and reconfigure YouTube Music."
+  provider_instance_id:
+    name: YouTube Music provider instance ID
+    description: "Optional. Leave empty to auto-detect the ytmusic provider instance."
+  check_interval_minutes:
+    name: Health check interval (minutes)
+    description: "How often to check Music Assistant YouTube Music provider health. Default is 30 minutes."
+  auto_close_browser_after_sync:
+    name: Close Firefox after sync
+    description: "Stop Firefox after cookies are captured and synced so YouTube cannot rotate the session in a leftover tab."
+  notify_service:
+    name: Home Assistant notify service
+    description: "Optional notify service, for example notify.mobile_app_phone or mobile_app_phone. Used when YouTube Music needs a fresh login."
+  log_level:
+    name: Log level
+    description: "How much detail to write to the add-on log. Cookie values are never logged."

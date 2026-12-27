@@ -1,0 +1,5 @@
+# Deprecated by current Supervisor builds; kept so older builders still pick a base image.
+# The Dockerfile FROM line is authoritative for local HAOS builds.
+build_from:
+  aarch64: ghcr.io/home-assistant/base-python:3.14-alpine3.24
+  amd64: ghcr.io/home-assistant/base-python:3.14-alpine3.24

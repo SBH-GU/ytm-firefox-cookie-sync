@@ -1,0 +1,58 @@
+#include <tunables/global>
+
+profile ytm_firefox_cookie_sync flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+  #include <abstractions/openssl>
+
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability net_bind_service,
+  capability setgid,
+  capability setuid,
+  capability sys_chroot,
+  capability sys_ptrace,
+
+  network inet stream,
+  network inet dgram,
+  network inet6 stream,
+  network inet6 dgram,
+  network unix stream,
+  network unix dgram,
+
+  signal (send,receive) peer=@{profile_name},
+
+  /bin/** ix,
+  /usr/bin/** ix,
+  /usr/lib/** mr,
+  /usr/libexec/** ix,
+  /lib/** mr,
+  /etc/** r,
+  /opt/** r,
+  /opt/ytm_firefox_cookie_sync/** r,
+  /run.sh rix,
+  /data/** rw,
+  /tmp/** rw,
+  /dev/shm/** rw,
+  /dev/null rw,
+  /dev/urandom r,
+  /dev/random r,
+  /proc/** r,
+  /sys/** r,
+
+  /usr/bin/firefox-esr ix,
+  /usr/lib/firefox/** mr,
+  /usr/lib/firefox-esr/** mr,
+  /usr/bin/Xvfb ix,
+  /usr/bin/x11vnc ix,
+  /usr/bin/websockify ix,
+  /usr/share/novnc/** r,
+  /usr/bin/python3 ix,
+  /usr/bin/dbus-daemon ix,
+
+  ptrace (read,trace) peer=@{profile_name},
+}
