@@ -16,6 +16,12 @@ VNC_PORT = 5900
 NOVNC_PORT = 6080
 YTM_URL = "https://music.youtube.com"
 
+# Child stderr used to go to DEVNULL, which hid why Xvfb exited on 1.0.2.
+# Each child now writes stderr to its own file so failures can be logged.
+LOG_DIR = Path("/tmp")  # nosec B108
+STDERR_TAIL_BYTES = 4000
+X11_SOCKET_DIR = Path("/tmp/.X11-unix")  # nosec B108
+
 USER_JS = """\
 // Low-memory, no-telemetry profile. Cookies persist across Firefox exits.
 user_pref("toolkit.telemetry.enabled", false);
@@ -61,6 +67,54 @@ class BrowserError(Exception):
     """Raised when the on-demand browser stack cannot start or stop."""
 
 
+def _display_number() -> str:
+    return DISPLAY.lstrip(":").split(".")[0]
+
+
+def display_socket_path() -> Path:
+    return X11_SOCKET_DIR / f"X{_display_number()}"
+
+
+def prepare_display_dirs() -> None:
+    """Make sure /tmp/.X11-unix exists and drop a stale X lock from a crash."""
+    X11_SOCKET_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(X11_SOCKET_DIR, 0o1777)  # nosec B103 - standard sticky mode for the X11 socket dir
+    except OSError as err:
+        LOGGER.warning("Could not chmod %s: %s", X11_SOCKET_DIR, err)
+
+    number = _display_number()
+    lock = Path("/tmp") / f".X{number}-lock"  # nosec B108
+    if not lock.exists():
+        return
+    pid: int | None = None
+    try:
+        pid = int(lock.read_text(encoding="ascii", errors="replace").strip())
+    except (OSError, ValueError):
+        pid = None
+    if pid is not None and pid > 0 and _pid_alive(pid):
+        LOGGER.warning("X lock %s belongs to running pid %s; leaving it", lock, pid)
+        return
+    LOGGER.warning("Removing stale X lock %s (pid %s is not running)", lock, pid)
+    for stale in (lock, Path("/tmp") / f".tX{number}-lock", display_socket_path()):  # nosec B108
+        try:
+            stale.unlink(missing_ok=True)
+        except OSError as err:
+            LOGGER.warning("Could not remove %s: %s", stale, err)
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
 class BrowserManager:
     """Start Firefox only while the user is signing in."""
 
@@ -72,6 +126,8 @@ class BrowserManager:
         self._websockify: asyncio.subprocess.Process | None = None
         self._firefox: asyncio.subprocess.Process | None = None
         self._dbus: asyncio.subprocess.Process | None = None
+        self._stderr_paths: dict[str, Path] = {}
+        self._stderr_handles: list = []
 
     @property
     def running(self) -> bool:
@@ -89,6 +145,50 @@ class BrowserManager:
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         user_js = self.profile_dir / "user.js"
         user_js.write_text(USER_JS, encoding="utf-8")
+
+    def _stderr_target(self, name: str):
+        """Open a fresh stderr log for a child process."""
+        path = LOG_DIR / f"ytm-{name}.stderr.log"
+        try:
+            handle = open(path, "wb")  # noqa: SIM115 - closed in _close_stderr_handles
+        except OSError as err:
+            LOGGER.warning("Could not open %s for %s stderr: %s", path, name, err)
+            return asyncio.subprocess.DEVNULL
+        self._stderr_paths[name] = path
+        self._stderr_handles.append(handle)
+        return handle
+
+    def stderr_tail(self, name: str) -> str:
+        path = self._stderr_paths.get(name)
+        if path is None:
+            return ""
+        try:
+            with open(path, "rb") as handle:
+                handle.seek(0, os.SEEK_END)
+                size = handle.tell()
+                handle.seek(max(0, size - STDERR_TAIL_BYTES))
+                data = handle.read()
+        except OSError:
+            return ""
+        return data.decode("utf-8", errors="replace").strip()
+
+    def _describe_exit(self, name: str, proc: asyncio.subprocess.Process | None) -> str:
+        rc = None if proc is None else proc.returncode
+        detail = self.stderr_tail(name)
+        text = f"{name} exit code {rc}"
+        if detail:
+            text += f"; stderr: {detail}"
+        else:
+            text += "; stderr: <empty>"
+        return text
+
+    def _close_stderr_handles(self) -> None:
+        for handle in self._stderr_handles:
+            try:
+                handle.close()
+            except OSError:
+                pass
+        self._stderr_handles = []
 
     async def start(self) -> None:
         async with self._lock:
@@ -116,6 +216,13 @@ class BrowserManager:
         env["DISPLAY"] = DISPLAY
         env["HOME"] = str(self.profile_dir.parent)
         env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+        env.setdefault("XDG_RUNTIME_DIR", "/tmp/ytm-runtime")  # nosec B108
+        try:
+            Path(env["XDG_RUNTIME_DIR"]).mkdir(mode=0o700, parents=True, exist_ok=True)
+        except OSError:
+            pass
+
+        prepare_display_dirs()
 
         dbus_bin = shutil.which("dbus-daemon")
         if dbus_bin:
@@ -125,7 +232,8 @@ class BrowserManager:
                 "--nofork",
                 "--nopidfile",
                 stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
+                stderr=self._stderr_target("dbus"),
+                env=env,
             )
 
         self._xvfb = await asyncio.create_subprocess_exec(
@@ -138,9 +246,9 @@ class BrowserManager:
             "-nolisten",
             "tcp",
             stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
+            stderr=self._stderr_target("Xvfb"),
         )
-        await _wait_for_display(self._xvfb)
+        await self._wait_for_display(self._xvfb)
 
         self._vnc = await asyncio.create_subprocess_exec(
             vnc_bin,
@@ -154,10 +262,15 @@ class BrowserManager:
             "-shared",
             "-quiet",
             stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
+            stderr=self._stderr_target("x11vnc"),
             env=env,
         )
         await asyncio.sleep(0.4)
+        if self._vnc.returncode is not None:
+            raise BrowserError(
+                "x11vnc exited immediately after start: "
+                + self._describe_exit("x11vnc", self._vnc)
+            )
 
         novnc_web = _novnc_web_root()
         websockify_args = [websockify_bin, "--heartbeat", "30"]
@@ -167,9 +280,14 @@ class BrowserManager:
         self._websockify = await asyncio.create_subprocess_exec(
             *websockify_args,
             stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
+            stderr=self._stderr_target("websockify"),
         )
         await asyncio.sleep(0.3)
+        if self._websockify.returncode is not None:
+            raise BrowserError(
+                "websockify exited immediately after start: "
+                + self._describe_exit("websockify", self._websockify)
+            )
 
         self._firefox = await asyncio.create_subprocess_exec(
             firefox_bin,
@@ -179,13 +297,35 @@ class BrowserManager:
             str(self.profile_dir),
             YTM_URL,
             stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
+            stderr=self._stderr_target("firefox"),
             env=env,
         )
         await asyncio.sleep(1.0)
         if self._firefox.returncode is not None:
-            raise BrowserError("Firefox exited immediately after start")
+            raise BrowserError(
+                "Firefox exited immediately after start: "
+                + self._describe_exit("firefox", self._firefox)
+            )
         LOGGER.info("Firefox started on demand for YouTube Music sign-in")
+
+    async def _wait_for_display(self, proc: asyncio.subprocess.Process) -> None:
+        # Xvfb publishes its socket in the standard X11 directory.
+        socket_path = display_socket_path()
+        for _ in range(50):
+            if proc.returncode is not None:
+                # Give the stderr file a moment to flush.
+                await asyncio.sleep(0.05)
+                detail = self._describe_exit("Xvfb", proc)
+                LOGGER.error("Xvfb exited before the display was ready: %s", detail)
+                raise BrowserError(f"Xvfb exited before the display was ready ({detail})")
+            if socket_path.exists():
+                return
+            await asyncio.sleep(0.1)
+        detail = self.stderr_tail("Xvfb")
+        raise BrowserError(
+            "Timed out waiting for the virtual display"
+            + (f" (Xvfb stderr: {detail})" if detail else "")
+        )
 
     async def _stop_unlocked(self, close_firefox: bool) -> None:
         if close_firefox:
@@ -201,6 +341,7 @@ class BrowserManager:
         self._vnc = None
         self._xvfb = None
         self._dbus = None
+        self._close_stderr_handles()
         if close_firefox:
             LOGGER.info("Firefox stopped without clearing the saved profile")
 
@@ -229,18 +370,6 @@ def _novnc_web_root() -> Path | None:
         if candidate.is_dir():
             return candidate
     return None
-
-
-async def _wait_for_display(proc: asyncio.subprocess.Process) -> None:
-    # Xvfb publishes its socket in the standard X11 directory.
-    socket_path = Path("/tmp/.X11-unix") / f"X{DISPLAY.lstrip(':')}"  # nosec B108
-    for _ in range(50):
-        if proc.returncode is not None:
-            raise BrowserError("Xvfb exited before the display was ready")
-        if socket_path.exists():
-            return
-        await asyncio.sleep(0.1)
-    raise BrowserError("Timed out waiting for the virtual display")
 
 
 async def _terminate(

@@ -23,6 +23,10 @@ profile ytm_firefox_cookie_sync flags=(attach_disconnected,mediate_deleted) {
   network inet6 dgram,
   network unix stream,
   network unix dgram,
+  # Abstract-namespace Unix sockets (Xvfb binds @/tmp/.X11-unix/X99 as well
+  # as the filesystem socket).
+  unix,
+
 
   signal (send,receive) peer=@{profile_name},
 
@@ -60,20 +64,28 @@ profile ytm_firefox_cookie_sync flags=(attach_disconnected,mediate_deleted) {
 
   # Writable locations. "k" allows file locking, which Firefox needs for its
   # SQLite databases (cookies.sqlite) and which X11/dbus use for lock files.
+  # "l" allows hard links: Xvfb creates /tmp/.X99-lock by hard-linking
+  # /tmp/.tX99-lock. Without "l" AppArmor denies that link and Xvfb exits
+  # immediately with "Linking lock file (/tmp/.X99-lock) in place failed:
+  # Permission denied", which is why "Start Firefox" failed on 1.0.2.
   /data/ rw,
-  /data/** rwk,
-  /tmp/ rw,
-  /tmp/** rwk,
+  /data/** rwkl,
+  /tmp/ rwl,
+  /tmp/** rwkl,
   /dev/shm/ rw,
-  /dev/shm/** rwk,
+  /dev/shm/** rwkl,
   /run/ rw,
   /run/** rwk,
   /var/run/ rw,
   /var/run/** rwk,
   /var/cache/ rw,
-  /var/cache/** rwk,
+  /var/cache/** rwkl,
   /root/ rw,
-  /root/** rwk,
+  /root/** rwkl,
+
+  # Xvfb checks /var/lib/xkb for compiled keymaps (the directory may be absent).
+  /var/lib/xkb/ rw,
+  /var/lib/xkb/** rwkl,
 
   /dev/null rw,
   /dev/zero rw,
@@ -94,6 +106,7 @@ profile ytm_firefox_cookie_sync flags=(attach_disconnected,mediate_deleted) {
   /usr/bin/websockify rix,
   /usr/bin/python3 rix,
   /usr/bin/dbus-daemon rix,
+  /usr/bin/xkbcomp rix,
   /run.sh rix,
 
   # Firefox starts its content and utility processes, plus helpers such as

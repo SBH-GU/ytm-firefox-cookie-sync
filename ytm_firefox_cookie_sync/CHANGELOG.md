@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Fix "Start Firefox (Sign In)" failing with "Xvfb exited before the display was ready": Xvfb creates its lock file /tmp/.X99-lock with a hard link from /tmp/.tX99-lock, and the AppArmor profile allowed read, write, and lock on /tmp but not hard links. AppArmor denied the link, so Xvfb exited immediately with "Linking lock file (/tmp/.X99-lock) in place failed: Permission denied". The profile now allows hard links (l) on /tmp, /data, /dev/shm, /var/cache, and /root, and allows abstract Unix sockets.
+- Record stderr from Xvfb, x11vnc, websockify, dbus-daemon, and Firefox in /tmp log files instead of discarding it, and include the exit code and stderr in the error shown in the add-on log when one of them exits early. x11vnc and websockify are now checked after start instead of being assumed to be running.
+- Before starting Xvfb, create /tmp/.X11-unix with mode 1777 and remove a stale /tmp/.X99-lock left by a display that is no longer running.
+- Install xkbcomp, xkeyboard-config, and font-misc-misc explicitly, and extend the build-time smoke test to start Xvfb on :99, confirm /tmp/.X11-unix/X99 appears and the server stays alive, then stop it, and to run x11vnc -version and firefox-esr --version.
+
 ## 1.0.2
 
 - Fix startup failure ("/usr/local/bin/python3: No module named ytm_firefox_cookie_sync"): the AppArmor profile allowed /opt/** but not the /opt/ directory itself, so Python could not list /opt and did not find the app. Directory read rules are now included for /opt/, /etc/, /lib/, /usr/lib/, /usr/local/lib/, /usr/share/, /proc/, and /sys/.
