@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+- Weekly rebuild with current Alpine, Firefox ESR, and Python package patches.
+
 ## 1.0.4
 
 - Fix noVNC showing "Failed to connect to server" through Home Assistant Ingress. noVNC resolves a relative path against the folder of vnc.html (the ingress path plus /novnc/), and the UI passed the ingress path without a leading slash, so the browser requested the ingress path twice under /novnc/ and got 404. The UI now passes path=websockify, which resolves to the ingress path plus /novnc/websockify.
