@@ -8,8 +8,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install test and security dependencies
@@ -30,10 +30,12 @@ jobs:
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Trivy
         run: |
+          set -euo pipefail
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          command -v trivy
           trivy --version
       - name: Trivy filesystem scan
         run: trivy fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format table --ignorefile .trivyignore .
@@ -43,11 +45,14 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build add-on image
         run: docker build -t ytm-firefox-cookie-sync:ci ./ytm_firefox_cookie_sync
       - name: Install Trivy
         run: |
+          set -euo pipefail
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          command -v trivy
+          trivy --version
       - name: Trivy image scan
         run: trivy image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format table --ignorefile .trivyignore ytm-firefox-cookie-sync:ci
